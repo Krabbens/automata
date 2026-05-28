@@ -205,7 +205,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
 
     commit = current_commit()
     description = (
-        f"baseline single-logit transformer; steps={step}; elapsed={elapsed:.1f}s; "
+        f"no weight decay; steps={step}; elapsed={elapsed:.1f}s; "
         f"train_bpc={(last_loss or 0.0) / math.log(2.0):.4f}"
     )
     append_result(
@@ -247,7 +247,7 @@ def main() -> None:
     parser.add_argument("--heads", type=int, default=4, help="Attention heads.")
     parser.add_argument("--mlp-ratio", type=int, default=4, help="MLP expansion ratio.")
     parser.add_argument("--lr", type=float, default=1e-3, help="AdamW learning rate.")
-    parser.add_argument("--weight-decay", type=float, default=0.01, help="AdamW weight decay.")
+    parser.add_argument("--weight-decay", type=float, default=0.0, help="AdamW weight decay.")
     parser.add_argument("--log-interval", type=int, default=20, help="Training log interval.")
     parser.add_argument("--results", default="results.tsv", help="Results TSV path.")
     parser.add_argument("--status", default="baseline", help="Status value appended to results.tsv.")
