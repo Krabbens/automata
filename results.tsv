@@ -26,3 +26,4 @@ f74ab4d	0.479093	0.260162	0.850708	revert	wd=0.1 failed; val_bpc 0.479093 > 0.47
 f74ab4d	0.478433	0.259306	0.850830	revert	cos-decay-1% failed; val_bpc 0.478433 > 0.477919; steps=4589
 e0dad28	0.472118	0.278656	0.852753	keep	RoPE; steps=4377; elapsed=300.0s; train_bpc=0.4758
 6196e29	0.471825	0.275114	0.852440	keep	heads=2 RoPE; steps=5812; elapsed=300.0s; train_bpc=0.5313
+a209807	0.470525	0.274899	0.853416	keep	SwiGLU; steps=5958; elapsed=300.0s; train_bpc=0.4697
