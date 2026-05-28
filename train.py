@@ -73,13 +73,14 @@ class TransformerBlock(nn.Module):
         self.ln1 = nn.LayerNorm(dim)
         self.attn = CausalSelfAttention(dim, n_heads, max_seq_len)
         self.ln2 = nn.LayerNorm(dim)
-        self.fc1 = nn.Linear(dim, mlp_ratio * dim, bias=False)
-        self.act = nn.GELU()
-        self.fc2 = nn.Linear(mlp_ratio * dim, dim, bias=False)
+        ffn_dim = mlp_ratio * dim
+        self.gate = nn.Linear(dim, ffn_dim, bias=False)
+        self.up = nn.Linear(dim, ffn_dim, bias=False)
+        self.down = nn.Linear(ffn_dim, dim, bias=False)
 
     def __call__(self, x: mx.array, start_pos: int = 0) -> mx.array:
         x = x + self.attn(self.ln1(x), start_pos)
-        x = x + self.fc2(self.act(self.fc1(self.ln2(x))))
+        x = x + self.down(nn.silu(self.gate(x)) * self.up(x))
         return x
 
 
@@ -235,7 +236,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
 
     commit = current_commit()
     description = (
-        f"heads=2 RoPE; cosine LR (warmup={warmup_steps}, final={lr_final:.2e}); steps={step}; elapsed={elapsed:.1f}s; "
+        f"heads=2 RoPE SwiGLU; cosine LR (warmup={warmup_steps}, final={lr_final:.2e}); steps={step}; elapsed={elapsed:.1f}s; "
         f"train_bpc={(last_loss or 0.0) / math.log(2.0):.4f}"
     )
     append_result(
