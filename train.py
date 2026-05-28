@@ -235,7 +235,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
 
     commit = current_commit()
     description = (
-        f"layers=3 RoPE; cosine LR (warmup={warmup_steps}, final={lr_final:.2e}); steps={step}; elapsed={elapsed:.1f}s; "
+        f"heads=2 RoPE; cosine LR (warmup={warmup_steps}, final={lr_final:.2e}); steps={step}; elapsed={elapsed:.1f}s; "
         f"train_bpc={(last_loss or 0.0) / math.log(2.0):.4f}"
     )
     append_result(
@@ -274,7 +274,7 @@ def main() -> None:
     parser.add_argument("--seed", type=int, default=1337, help="Random seed.")
     parser.add_argument("--dim", type=int, default=64, help="Transformer width.")
     parser.add_argument("--layers", type=int, default=3, help="Transformer depth.")
-    parser.add_argument("--heads", type=int, default=4, help="Attention heads.")
+    parser.add_argument("--heads", type=int, default=2, help="Attention heads.")
     parser.add_argument("--mlp-ratio", type=int, default=4, help="MLP expansion ratio.")
     parser.add_argument("--lr", type=float, default=1e-3, help="AdamW learning rate.")
     parser.add_argument("--weight-decay", type=float, default=0.0, help="AdamW weight decay.")
