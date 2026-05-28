@@ -207,6 +207,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
     while step == 0 or time.time() - start < args.time_budget:
         inputs, targets, epoch = next(train_loader)
         loss, grads = loss_and_grad_fn(model, inputs, targets)
+        grads, _ = optim.clip_grad_norm(grads, 0.5)
         optimizer.update(model, grads)
         mx.eval(model.parameters(), optimizer.state, loss)
 
@@ -243,7 +244,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
 
     commit = current_commit()
     description = (
-        f"heads=2 RoPE SwiGLU emb-sqrt(dim) QK-norm; steps={step}; elapsed={elapsed:.1f}s; "
+        f"heads=2 RoPE SwiGLU emb-sqrt(dim) QK-norm clip0.5; steps={step}; elapsed={elapsed:.1f}s; "
         f"train_bpc={(last_loss or 0.0) / math.log(2.0):.4f}"
     )
     append_result(
