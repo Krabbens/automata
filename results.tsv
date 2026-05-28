@@ -5,3 +5,11 @@ commit	val_bpc	hard_val_bpc	val_acc	status	description
 67d3bc9	0.490707	0.275279	0.848110	keep	no weight decay; steps=5531; elapsed=300.0s; train_bpc=0.4942
 c66e4b4	0.485066	0.268230	0.849495	keep	cosine LR (warmup=100, final=1.00e-04); steps=6739; elapsed=300.0s; train_bpc=0.5236
 c7fe4bf	0.480235	0.261603	0.850788	keep	layers=3; cosine LR (warmup=100, final=1.00e-04); steps=4410; elapsed=300.1s; train_bpc=0.4378
+8bf7653	0.481553	0.262568	0.849655	revert	attn-bias failed; val_bpc 0.481553 > 0.480235; steps=4595
+8bf7653	0.482562	0.263143	0.849216	revert	dim=80 failed; val_bpc 0.482562 > 0.480235; steps=3904
+8bf7653	0.492090	0.270974	0.846889	revert	heads=8 failed; val_bpc 0.492090 > 0.480235; steps=2777
+8bf7653	0.480934	0.261313	0.849201	revert	grad-clip failed; val_bpc 0.480934 > 0.480235; steps=4507
+8bf7653	0.485046	0.263698	0.849133	revert	mlp=6 failed; val_bpc 0.485046 > 0.480235; steps=4241
+8bf7653	0.477919	0.259101	0.850872	keep	warmup=200; steps=4604; elapsed=300.0s; train_bpc=0.5150
+8bf7653	0.485046	0.263698	0.849133	attempt-mlp-6	layers=3 mlp=6; cosine LR (warmup=100, final=1.00e-04); steps=4241; elapsed=300.1s; train_bpc=0.4402
+8bf7653	0.477919	0.259101	0.850872	attempt-warmup-200	layers=3; cosine LR (warmup=200, final=1.00e-04); steps=4604; elapsed=300.0s; train_bpc=0.5587

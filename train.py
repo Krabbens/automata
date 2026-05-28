@@ -54,9 +54,9 @@ class TransformerBlock(nn.Module):
         self.ln1 = nn.LayerNorm(dim)
         self.attn = CausalSelfAttention(dim, n_heads)
         self.ln2 = nn.LayerNorm(dim)
-        self.fc1 = nn.Linear(dim, mlp_ratio * dim)
+        self.fc1 = nn.Linear(dim, mlp_ratio * dim, bias=False)
         self.act = nn.GELU()
-        self.fc2 = nn.Linear(mlp_ratio * dim, dim)
+        self.fc2 = nn.Linear(mlp_ratio * dim, dim, bias=False)
 
     def __call__(self, x: mx.array) -> mx.array:
         x = x + self.attn(self.ln1(x))
@@ -145,7 +145,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
 
     lr_init = args.lr
     lr_final = args.lr * 0.1
-    warmup_steps = 100
+    warmup_steps = 200
     total_steps_estimate = int(args.time_budget * 5500 / 300)
 
     def lr_schedule(step: int) -> float:
