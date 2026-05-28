@@ -95,7 +95,9 @@ class BinaryTransformer(nn.Module):
     ) -> None:
         super().__init__()
         self.seq_len = seq_len
+        self.dim = dim
         self.token_embedding = nn.Embedding(2, dim)
+        self.drop = nn.Dropout(0.1)
         self.blocks = [TransformerBlock(dim, heads, mlp_ratio, seq_len) for _ in range(layers)]
         self.ln_f = nn.LayerNorm(dim)
         self.head = nn.Linear(dim, 1)
@@ -105,7 +107,7 @@ class BinaryTransformer(nn.Module):
         if seq_len > self.seq_len:
             raise ValueError(f"input seq_len={seq_len} exceeds model seq_len={self.seq_len}")
 
-        x = self.token_embedding(tokens)
+        x = self.token_embedding(tokens) * math.sqrt(self.dim)
         for block in self.blocks:
             x = block(x)
         logits = self.head(self.ln_f(x)).squeeze(-1)
@@ -236,7 +238,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
 
     commit = current_commit()
     description = (
-        f"heads=2 RoPE SwiGLU; cosine LR (warmup={warmup_steps}, final={lr_final:.2e}); steps={step}; elapsed={elapsed:.1f}s; "
+        f"heads=2 RoPE SwiGLU emb-sqrt(dim); steps={step}; elapsed={elapsed:.1f}s; "
         f"train_bpc={(last_loss or 0.0) / math.log(2.0):.4f}"
     )
     append_result(
