@@ -102,7 +102,6 @@ class BinaryTransformer(nn.Module):
         self.seq_len = seq_len
         self.dim = dim
         self.token_embedding = nn.Embedding(2, dim)
-        self.drop = nn.Dropout(0.1)
         self.blocks = [TransformerBlock(dim, heads, mlp_ratio, seq_len) for _ in range(layers)]
         self.ln_f = nn.LayerNorm(dim)
         self.head = nn.Linear(dim, 1)
@@ -207,7 +206,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
     while step == 0 or time.time() - start < args.time_budget:
         inputs, targets, epoch = next(train_loader)
         loss, grads = loss_and_grad_fn(model, inputs, targets)
-        grads, _ = optim.clip_grad_norm(grads, 0.5)
+        grads, _ = optim.clip_grad_norm(grads, 1.0)
         optimizer.update(model, grads)
         mx.eval(model.parameters(), optimizer.state, loss)
 
@@ -244,7 +243,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
 
     commit = current_commit()
     description = (
-        f"heads=2 RoPE SwiGLU emb-sqrt(dim) QK-norm clip0.5; steps={step}; elapsed={elapsed:.1f}s; "
+        f"dim=64 heads=2 RoPE SwiGLU QK-norm clip1.0; steps={step}; elapsed={elapsed:.1f}s; "
         f"train_bpc={(last_loss or 0.0) / math.log(2.0):.4f}"
     )
     append_result(
