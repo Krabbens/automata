@@ -21,7 +21,7 @@ from prepare import CACHE_DIR, evaluate_bpc, make_dataloader
 
 
 class CausalSelfAttention(nn.Module):
-    def __init__(self, dim: int, n_heads: int) -> None:
+    def __init__(self, dim: int, n_heads: int, max_seq_len: int = 512) -> None:
         super().__init__()
         if dim % n_heads != 0:
             raise ValueError(f"dim={dim} must be divisible by n_heads={n_heads}")
@@ -31,7 +31,23 @@ class CausalSelfAttention(nn.Module):
         self.qkv = nn.Linear(dim, 3 * dim, bias=False)
         self.proj = nn.Linear(dim, dim, bias=False)
 
-    def __call__(self, x: mx.array) -> mx.array:
+        rope_theta = 10000.0
+        freqs = 1.0 / (rope_theta ** (mx.arange(0, self.head_dim, 2, dtype=mx.float32) / self.head_dim))
+        t = mx.arange(max_seq_len, dtype=mx.float32)
+        self._freqs = mx.outer(t, freqs)
+
+    def _apply_rope(self, x: mx.array, pos: int = 0) -> mx.array:
+        batch, n_heads, seq_len, head_dim = x.shape
+        x_pair = x.reshape(batch, n_heads, seq_len, -1, 2)
+        cos = mx.cos(self._freqs[pos:pos+seq_len]).reshape(1, 1, seq_len, -1, 1)
+        sin = mx.sin(self._freqs[pos:pos+seq_len]).reshape(1, 1, seq_len, -1, 1)
+        x_rot = mx.stack([
+            x_pair[..., 0] * cos[..., 0] - x_pair[..., 1] * sin[..., 0],
+            x_pair[..., 0] * sin[..., 0] + x_pair[..., 1] * cos[..., 0],
+        ], axis=-1)
+        return x_rot.reshape(batch, n_heads, seq_len, head_dim)
+
+    def __call__(self, x: mx.array, start_pos: int = 0) -> mx.array:
         batch, seq_len, dim = x.shape
         qkv = self.qkv(x)
         query, key, value = mx.split(qkv, 3, axis=-1)
@@ -39,6 +55,9 @@ class CausalSelfAttention(nn.Module):
         query = query.reshape(batch, seq_len, self.n_heads, self.head_dim).transpose(0, 2, 1, 3)
         key = key.reshape(batch, seq_len, self.n_heads, self.head_dim).transpose(0, 2, 1, 3)
         value = value.reshape(batch, seq_len, self.n_heads, self.head_dim).transpose(0, 2, 1, 3)
+
+        query = self._apply_rope(query, start_pos)
+        key = self._apply_rope(key, start_pos)
 
         scores = (query @ key.transpose(0, 1, 3, 2)) / math.sqrt(self.head_dim)
         mask = mx.triu(mx.ones((seq_len, seq_len), dtype=mx.bool_), k=1)
@@ -49,17 +68,17 @@ class CausalSelfAttention(nn.Module):
 
 
 class TransformerBlock(nn.Module):
-    def __init__(self, dim: int, n_heads: int, mlp_ratio: int) -> None:
+    def __init__(self, dim: int, n_heads: int, mlp_ratio: int, max_seq_len: int = 512) -> None:
         super().__init__()
         self.ln1 = nn.LayerNorm(dim)
-        self.attn = CausalSelfAttention(dim, n_heads)
+        self.attn = CausalSelfAttention(dim, n_heads, max_seq_len)
         self.ln2 = nn.LayerNorm(dim)
         self.fc1 = nn.Linear(dim, mlp_ratio * dim, bias=False)
         self.act = nn.GELU()
         self.fc2 = nn.Linear(mlp_ratio * dim, dim, bias=False)
 
-    def __call__(self, x: mx.array) -> mx.array:
-        x = x + self.attn(self.ln1(x))
+    def __call__(self, x: mx.array, start_pos: int = 0) -> mx.array:
+        x = x + self.attn(self.ln1(x), start_pos)
         x = x + self.fc2(self.act(self.fc1(self.ln2(x))))
         return x
 
@@ -76,8 +95,7 @@ class BinaryTransformer(nn.Module):
         super().__init__()
         self.seq_len = seq_len
         self.token_embedding = nn.Embedding(2, dim)
-        self.position_embedding = nn.Embedding(seq_len, dim)
-        self.blocks = [TransformerBlock(dim, heads, mlp_ratio) for _ in range(layers)]
+        self.blocks = [TransformerBlock(dim, heads, mlp_ratio, seq_len) for _ in range(layers)]
         self.ln_f = nn.LayerNorm(dim)
         self.head = nn.Linear(dim, 1)
 
@@ -86,8 +104,7 @@ class BinaryTransformer(nn.Module):
         if seq_len > self.seq_len:
             raise ValueError(f"input seq_len={seq_len} exceeds model seq_len={self.seq_len}")
 
-        positions = mx.arange(seq_len)
-        x = self.token_embedding(tokens) + self.position_embedding(positions)[None, :, :]
+        x = self.token_embedding(tokens)
         for block in self.blocks:
             x = block(x)
         logits = self.head(self.ln_f(x)).squeeze(-1)
@@ -218,7 +235,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
 
     commit = current_commit()
     description = (
-        f"layers=3; cosine LR (warmup={warmup_steps}, final={lr_final:.2e}); steps={step}; elapsed={elapsed:.1f}s; "
+        f"layers=3 RoPE; cosine LR (warmup={warmup_steps}, final={lr_final:.2e}); steps={step}; elapsed={elapsed:.1f}s; "
         f"train_bpc={(last_loss or 0.0) / math.log(2.0):.4f}"
     )
     append_result(

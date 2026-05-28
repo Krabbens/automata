@@ -20,3 +20,8 @@ e210e67	0.481033	0.262658	0.850578	revert	silu failed; val_bpc 0.481033 > 0.4779
 e210e67	0.485063	0.265547	0.849026	revert	bs=64 failed; val_bpc 0.485063 > 0.477919; steps=2242
 e210e67	0.500002	0.275725	0.844490	revert	seq=1024 failed; val_bpc 0.500002 > 0.477919; steps=1410
 e210e67	0.479758	0.261215	0.850574	revert	layers=4 failed; val_bpc 0.479758 > 0.477919; steps=3480
+f74ab4d	0.479954	0.260226	0.850616	attempt-beta2-0.95	layers=3 beta2=0.95; cosine LR (warmup=200, final=1.00e-04); steps=4516; elapsed=300.0s; train_bpc=0.4776
+f74ab4d	0.490822	0.271202	0.848145	attempt-head-init-0.1	layers=3 head-init*0.1; cosine LR (warmup=200, final=1.00e-04); steps=4368; elapsed=300.0s; train_bpc=0.5720
+f74ab4d	0.479093	0.260162	0.850708	attempt-wd-0.1	layers=3 wd=0.1; cosine LR (warmup=200, final=1.00e-04); steps=4532; elapsed=300.0s; train_bpc=0.5080
+f74ab4d	0.478433	0.259306	0.850830	attempt-cos-1pct	layers=3 cos-decay-1%; cosine LR (warmup=200, final=1.00e-05); steps=4589; elapsed=300.0s; train_bpc=0.4416
+f74ab4d	0.472118	0.278656	0.852753	attempt-rope	layers=3 RoPE; cosine LR (warmup=200, final=1.00e-04); steps=4377; elapsed=300.0s; train_bpc=0.4758
