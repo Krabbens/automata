@@ -143,6 +143,18 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
     )
     optimizer = optim.AdamW(learning_rate=args.lr, weight_decay=args.weight_decay)
 
+    lr_init = args.lr
+    lr_final = args.lr * 0.1
+    warmup_steps = 100
+    total_steps_estimate = int(args.time_budget * 5500 / 300)
+
+    def lr_schedule(step: int) -> float:
+        if step < warmup_steps:
+            return lr_init * (step / warmup_steps)
+        progress = (step - warmup_steps) / max(1, total_steps_estimate - warmup_steps)
+        cosine = 0.5 * (1.0 + math.cos(math.pi * min(1.0, progress)))
+        return lr_final + (lr_init - lr_final) * cosine
+
     train_loader = make_dataloader(
         "train",
         batch_size=args.batch_size,
@@ -174,6 +186,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
         mx.eval(model.parameters(), optimizer.state, loss)
 
         step += 1
+        optimizer.learning_rate = lr_schedule(step)
         last_loss = float(loss.item())
         if step % args.log_interval == 0:
             elapsed = time.time() - start
@@ -205,7 +218,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
 
     commit = current_commit()
     description = (
-        f"no weight decay; steps={step}; elapsed={elapsed:.1f}s; "
+        f"cosine LR (warmup={warmup_steps}, final={lr_final:.2e}); steps={step}; elapsed={elapsed:.1f}s; "
         f"train_bpc={(last_loss or 0.0) / math.log(2.0):.4f}"
     )
     append_result(
