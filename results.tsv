@@ -4,3 +4,4 @@ commit	val_bpc	hard_val_bpc	val_acc	status	description
 277b448	0.492044	0.273580	0.847488	keep	lr 1e-3 default; steps=5606; elapsed=300.0s; train_bpc=0.5013
 67d3bc9	0.490707	0.275279	0.848110	keep	no weight decay; steps=5531; elapsed=300.0s; train_bpc=0.4942
 c66e4b4	0.485066	0.268230	0.849495	keep	cosine LR (warmup=100, final=1.00e-04); steps=6739; elapsed=300.0s; train_bpc=0.5236
+c7fe4bf	0.480235	0.261603	0.850788	keep	layers=3; cosine LR (warmup=100, final=1.00e-04); steps=4410; elapsed=300.1s; train_bpc=0.4378
