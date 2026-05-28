@@ -30,3 +30,4 @@ a209807	0.470525	0.274899	0.853416	keep	SwiGLU; steps=5958; elapsed=300.0s; trai
 ce8f552	0.471574	0.267929	0.852806	attempt-dropout	heads=2 RoPE SwiGLU dropout0.1; steps=6041; elapsed=300.0s; train_bpc=0.5344
 ce8f552	0.470559	0.271740	0.853119	attempt-head-nobias	heads=2 RoPE SwiGLU head-nobias; steps=6074; elapsed=300.0s; train_bpc=0.4837
 22eb156	0.469683	0.273058	0.853481	keep	emb-sqrt(dim); steps=6088; elapsed=300.0s; train_bpc=0.4974
+252b104	0.469284	0.273377	0.853168	keep	QK-norm; steps=5100; elapsed=300.0s; train_bpc=0.5113
