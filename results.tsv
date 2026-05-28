@@ -15,3 +15,8 @@ bb988cb	0.497469	0.303338	0.850731	revert	label-smoothing-0.1 failed; val_bpc 0.
 bb988cb	0.485195	0.266032	0.848961	revert	lr=5e-4 failed; val_bpc 0.485195 > 0.477919
 bb988cb	0.479453	0.260750	0.851074	revert	ln-embed failed; val_bpc 0.479453 > 0.477919
 bb988cb	0.481383	0.262848	0.849579	revert	emb-scale failed; val_bpc 0.481383 > 0.477919
+e210e67	0.478998	0.259864	0.850639	revert	res-scale failed; val_bpc 0.478998 > 0.477919; steps=4585
+e210e67	0.481033	0.262658	0.850578	revert	silu failed; val_bpc 0.481033 > 0.477919; steps=4445
+e210e67	0.485063	0.265547	0.849026	revert	bs=64 failed; val_bpc 0.485063 > 0.477919; steps=2242
+e210e67	0.500002	0.275725	0.844490	revert	seq=1024 failed; val_bpc 0.500002 > 0.477919; steps=1410
+e210e67	0.479758	0.261215	0.850574	revert	layers=4 failed; val_bpc 0.479758 > 0.477919; steps=3480
