@@ -30,6 +30,8 @@ class CausalSelfAttention(nn.Module):
         self.head_dim = dim // n_heads
         self.qkv = nn.Linear(dim, 3 * dim, bias=False)
         self.proj = nn.Linear(dim, dim, bias=False)
+        self.q_norm = nn.LayerNorm(self.head_dim)
+        self.k_norm = nn.LayerNorm(self.head_dim)
 
         rope_theta = 10000.0
         freqs = 1.0 / (rope_theta ** (mx.arange(0, self.head_dim, 2, dtype=mx.float32) / self.head_dim))
@@ -55,6 +57,9 @@ class CausalSelfAttention(nn.Module):
         query = query.reshape(batch, seq_len, self.n_heads, self.head_dim).transpose(0, 2, 1, 3)
         key = key.reshape(batch, seq_len, self.n_heads, self.head_dim).transpose(0, 2, 1, 3)
         value = value.reshape(batch, seq_len, self.n_heads, self.head_dim).transpose(0, 2, 1, 3)
+
+        query = self.q_norm(query)
+        key = self.k_norm(key)
 
         query = self._apply_rope(query, start_pos)
         key = self._apply_rope(key, start_pos)
@@ -238,7 +243,7 @@ def train(args: argparse.Namespace) -> dict[str, Any]:
 
     commit = current_commit()
     description = (
-        f"heads=2 RoPE SwiGLU emb-sqrt(dim); steps={step}; elapsed={elapsed:.1f}s; "
+        f"heads=2 RoPE SwiGLU emb-sqrt(dim) QK-norm; steps={step}; elapsed={elapsed:.1f}s; "
         f"train_bpc={(last_loss or 0.0) / math.log(2.0):.4f}"
     )
     append_result(
