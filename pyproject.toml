@@ -1,0 +1,13 @@
+[project]
+name = "gol-autoresearch-mlx"
+version = "0.1.0"
+description = "Autoresearch-style MLX benchmark for autoregressive Game of Life bit prediction."
+requires-python = ">=3.9"
+dependencies = [
+    "mlx>=0.20",
+    "numpy>=1.26",
+]
+
+[tool.ruff]
+line-length = 100
+

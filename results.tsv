@@ -31,4 +31,37 @@ ce8f552	0.471574	0.267929	0.852806	attempt-dropout	heads=2 RoPE SwiGLU dropout0.
 ce8f552	0.470559	0.271740	0.853119	attempt-head-nobias	heads=2 RoPE SwiGLU head-nobias; steps=6074; elapsed=300.0s; train_bpc=0.4837
 22eb156	0.469683	0.273058	0.853481	keep	emb-sqrt(dim); steps=6088; elapsed=300.0s; train_bpc=0.4974
 252b104	0.469284	0.273377	0.853168	keep	QK-norm; steps=5100; elapsed=300.0s; train_bpc=0.5113
-e333f40	0.469024	0.273099	0.853485	keep	clip0.5; steps=4958; elapsed=300.0s; train_bpc=0.4226
+cee95bb	0.468746	0.272475	0.853626	keep	clip1.0; steps=4739; elapsed=300.0s; train_bpc=0.4624
+d51e94c	0.469670	0.275885	0.853157	revert	warmup=300 failed; steps=4070
+d51e94c	0.469278	0.271758	0.853546	revert	dim=72 failed; steps=3931
+d51e94c	0.468746	0.272475	0.853626	revert	clip=1.0 baseline; steps=4739
+cee95bb	0.468746	0.272475	0.853626	keep	clip1.0; steps=4739; elapsed=300.0s; train_bpc=0.4605
+cee95bb	0.470058	0.274297	0.853138	attempt-dim-72-clip1.0	dim=72 heads=2 RoPE SwiGLU QK-norm clip1.0; steps=3799; elapsed=300.0s; train_bpc=0.5258
+cee95bb	0.468862	0.270739	0.853600	attempt-wd-0.01	dim=64 heads=2 RoPE SwiGLU QK-norm clip1.0 wd0.01; steps=4524; elapsed=300.0s; train_bpc=0.4657
+cee95bb	0.470643	0.275768	0.853062	attempt-batch-64	batch=64 dim=64 heads=2 RoPE SwiGLU QK-norm clip1.0; steps=2413; elapsed=300.0s; train_bpc=0.4708
+cee95bb	0.469739	0.273022	0.853466	attempt-warmup-0	    batch_size=32 lr=1e-3 dim=64 heads=2 RoPE SwiGLU QK-norm clip1.0; steps=4955; elapsed=300.0s; train_bpc=0.5161
+cee95bb	0.469406	0.271956	0.853271	attempt-mlp-ratio-2	    batch_size=32 lr=1e-3 dim=64 heads=2 mlp_ratio=2 RoPE SwiGLU QK-norm clip1.0; steps=6039; elapsed=300.0s; train_bpc=0.4296
+cee95bb	0.471866	0.276927	0.852329	attempt-lr-5e-4	    batch_size=32 dim=64 heads=2 mlp_ratio=4 RoPE SwiGLU QK-norm clip1.0 lr5e-4; steps=4554; elapsed=300.0s; train_bpc=0.4144
+cee95bb	0.469245	0.271916	0.853287	attempt-dim48-l4	    batch_size=32 dim=48 layers=4 heads=2 mlp_ratio=4 RoPE SwiGLU QK-norm clip1.0; steps=3883; elapsed=300.0s; train_bpc=0.4679
+cee95bb	0.474091	0.279207	0.853775	attempt-seqlen-256	seq_len=256 dim=64 heads=2 RoPE SwiGLU QK-norm clip1.0; steps=11532; elapsed=300.0s; train_bpc=0.4815
+cee95bb	0.473807	0.278425	0.852139	attempt-parallel-ffn	dim=64 heads=2 RoPE SwiGLU QK-norm clip1.0 parallel-ffn; steps=4465; elapsed=300.0s; train_bpc=0.5164
+cee95bb	0.551064	0.341500	0.845173	attempt-2d-bias	dim=64 heads=2 SwiGLU QK-norm clip1.0 2D-bias; steps=166; elapsed=10.0s; train_bpc=0.6006
+cee95bb	0.480683	0.285058	0.850716	attempt-2d-bias	dim=64 heads=2 SwiGLU QK-norm clip1.0 2D-bias; steps=4989; elapsed=300.0s; train_bpc=0.4833
+cee95bb	0.468782	0.275631	0.853798	attempt-rope-plus-2d-bias	dim=64 heads=2 RoPE SwiGLU QK-norm clip1.0 2D-bias; steps=4491; elapsed=300.0s; train_bpc=0.4800
+cee95bb	0.472551	0.278525	0.852421	attempt-rezero-l4	dim=64 heads=2 layers=4 ReZero SwiGLU RoPE QK-norm clip1.0; steps=3415; elapsed=300.1s; train_bpc=0.4732
+cee95bb	0.469012	0.273560	0.853622	attempt-ema	dim=64 heads=2 RoPE SwiGLU QK-norm clip1.0 EMA=0.999; steps=4892; elapsed=300.0s; train_bpc=0.4923
+cee95bb	0.470116	0.276227	0.852818	attempt-lion	dim=64 heads=2 Lion RoPE SwiGLU QK-norm clip1.0; steps=4992; elapsed=300.1s; train_bpc=0.4903
+cee95bb	0.468385	0.273377	0.853783	attempt-deepnet-l5	dim=64 heads=2 layers=5 DeepNet SwiGLU RoPE QK-norm clip1.0; steps=2791; elapsed=300.1s; train_bpc=0.5318
+cee95bb	0.482167	0.282769	0.850212	attempt-learned-rel-bias	dim=64 heads=2 learned-rel-bias SwiGLU QK-norm clip1.0; steps=4788; elapsed=300.0s; train_bpc=0.5139
+cee95bb	0.515688	0.290701	0.845978	attempt-alibi	dim=64 heads=2 ALiBi SwiGLU QK-norm clip1.0; steps=5057; elapsed=300.0s; train_bpc=0.5279
+cee95bb	0.470211	0.275846	0.853664	attempt-heads4	dim=64 heads=4 RoPE SwiGLU QK-norm clip1.0; steps=3259; elapsed=300.0s; train_bpc=0.4303
+cee95bb	0.000875	0.000438	0.999760	attempt-conv-embed	dim=64 heads=2 ConvEmb RoPE SwiGLU QK-norm clip1.0; steps=4940; elapsed=300.0s; train_bpc=0.0011
+cee95bb	0.471985	0.275319	0.853085	attempt-2d-rope	dim=64 heads=2 2D-RoPE SwiGLU QK-norm clip1.0; steps=4789; elapsed=300.0s; train_bpc=0.4771
+cee95bb	0.468537	0.251649	0.853683	cnn	dim=64 blocks=8 kernel=3 causal-CNN clip1.0; steps=15245; elapsed=300.0s; train_bpc=0.4600
+cee95bb	0.503996	0.278991	0.845310	lstm	dim=64 blocks=3 LSTM clip1.0; steps=571; elapsed=300.5s; train_bpc=0.5645
+cee95bb	0.275462	0.142494	0.915791	cnn-2048	dim=64 blocks=10 kernel=3 seq_len=2048 causal-CNN clip1.0; steps=2445; elapsed=300.1s; train_bpc=0.3074
+cee95bb	0.290860	0.170194	0.911270	transformer-2048	dim=64 heads=2 RoPE SwiGLU QK-norm clip1.0 seq=2048; steps=556; elapsed=300.3s; train_bpc=0.2890
+cee95bb	0.274044	0.143037	0.915901	cnn-128-2048	dim=128 blocks=10 kernel=3 seq_len=2048 causal-CNN clip1.0; steps=2049; elapsed=300.1s; train_bpc=0.2885
+cee95bb	0.275455	0.143122	0.915737	cnn-2048-2xdata	dim=64 blocks=10 kernel=3 seq_len=2048 8192-traj causal-CNN clip1.0; steps=2874; elapsed=300.1s; train_bpc=0.2896
+cee95bb	0.275132	0.143266	0.915543	warmup	dim=64 blocks=10 kernel=3 seq_len=2048 causal-CNN clip1.0; steps=2875; elapsed=300.1s; train_bpc=0.2890
+cee95bb	2.162267	shakespeare	task=shakespeare dim=64 blocks=10 kernel=3 seq_len=2048 clip1.0; steps=2878; elapsed=300.0s; train_bpc=1.8976

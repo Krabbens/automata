@@ -1,0 +1,229 @@
+"""Hierarchical Multi-Scale Softmax Attention LM.
+
+Uses softmax attention at multiple temporal resolutions via causal pool/unpool.
+Level 0: full resolution, local window attention (window=128)
+Level 1: 2x downsampled, full softmax attention (cheap: L/2)
+Level 2: 4x downsampled, full softmax attention (even cheaper: L/4)
+"""
+
+from __future__ import annotations
+
+import argparse
+import math
+import time
+
+import mlx.core as mx
+import mlx.nn as nn
+import mlx.optimizers as optim
+from mlx.utils import tree_flatten
+
+from shakespeare import make_loader as shk_loader_fn, evaluate as shk_evaluate
+
+
+class MSAAttention(nn.Module):
+    """Multi-head softmax attention (or local window if window>0)."""
+
+    def __init__(self, dim: int, n_heads: int = 4, window: int = 0):
+        super().__init__()
+        self.dim = dim
+        self.n_heads = n_heads
+        self.head_dim = dim // n_heads
+        self.scale = self.head_dim ** -0.5
+        self.window = window
+
+        self.q_proj = nn.Linear(dim, dim, bias=False)
+        self.k_proj = nn.Linear(dim, dim, bias=False)
+        self.v_proj = nn.Linear(dim, dim, bias=False)
+        self.out_proj = nn.Linear(dim, dim, bias=False)
+
+    def __call__(self, x):
+        B, L, D = x.shape
+        H = self.n_heads
+        Dh = self.head_dim
+
+        q = self.q_proj(x).reshape(B, L, H, Dh).transpose(0, 2, 1, 3)
+        k = self.k_proj(x).reshape(B, L, H, Dh).transpose(0, 2, 1, 3)
+        v = self.v_proj(x).reshape(B, L, H, Dh).transpose(0, 2, 1, 3)
+
+        scores = q @ k.transpose(0, 1, 3, 2) * self.scale
+        if self.window > 0 and self.window < L:
+            # Local window attention: causal + window
+            r = mx.arange(L)[:, None] - mx.arange(L)[None, :]  # i - j
+            mask = mx.where((r >= 0) & (r < self.window), 0.0, -float("inf"))
+        else:
+            # Full causal attention (lower triangular)
+            mask = mx.triu(mx.ones((L, L), dtype=mx.bool_), k=1)
+            mask = mx.where(mask, -float("inf"), 0.0)
+        scores = scores + mask[None, None, :, :]
+        attn = mx.softmax(scores, axis=-1)
+
+        out = (attn @ v).transpose(0, 2, 1, 3).reshape(B, L, D)
+        return self.out_proj(out)
+
+
+class MSABlock(nn.Module):
+    def __init__(self, dim: int, n_heads: int = 4, mlp_ratio: int = 4, window: int = 0):
+        super().__init__()
+        self.ln1 = nn.LayerNorm(dim)
+        self.attn = MSAAttention(dim, n_heads, window)
+        self.ln2 = nn.LayerNorm(dim)
+        ffn_dim = mlp_ratio * dim
+        self.gate = nn.Linear(dim, ffn_dim, bias=False)
+        self.up = nn.Linear(dim, ffn_dim, bias=False)
+        self.down = nn.Linear(ffn_dim, dim, bias=False)
+
+    def __call__(self, x):
+        x = x + self.attn(self.ln1(x))
+        x = x + self.down(nn.silu(self.gate(x)) * self.up(x))
+        return x
+
+
+class HierarchicalMSALM(nn.Module):
+    """Hierarchical Multi-Scale Attention LM.
+
+    U-Net with causal pool/unpool. Coarse levels use full softmax attention
+    (cheap on shorter sequences). Fine level uses local window attention.
+    """
+
+    def __init__(self, vocab_size, seq_len=512, dim=64, n_heads=4,
+                 mlp_ratio=4, window=128):
+        super().__init__()
+        self.dim = dim
+        self.seq_len = seq_len
+
+        self.token_embedding = nn.Embedding(vocab_size, dim)
+        self.pos_embed_0 = nn.Embedding(seq_len, dim)
+        self.pos_embed_1 = nn.Embedding(seq_len // 2, dim)
+        self.pos_embed_2 = nn.Embedding(seq_len // 4, dim)
+
+        # Encoder
+        self.enc0 = MSABlock(dim, n_heads, mlp_ratio, window=window)  # local
+        self.enc1 = MSABlock(dim, n_heads, mlp_ratio, window=0)       # full
+        self.enc2 = MSABlock(dim, n_heads, mlp_ratio, window=0)       # full
+
+        # Decoder
+        self.dec1 = MSABlock(dim, n_heads, mlp_ratio, window=0)
+        self.dec0 = MSABlock(dim, n_heads, mlp_ratio, window=0)
+
+        self.ln_f = nn.LayerNorm(dim)
+        self.head = nn.Linear(dim, vocab_size)
+
+    @staticmethod
+    def pool(x: mx.array, stride: int) -> mx.array:
+        """Causal: first element of each stride block."""
+        B, L, D = x.shape
+        L_aligned = L - (L % stride)
+        if L_aligned < L:
+            x = x[:, :L_aligned, :]
+        return x[:, 0::stride, :]
+
+    @staticmethod
+    def unpool(x: mx.array, stride: int, target_len: int) -> mx.array:
+        """Causal: repeat each element stride times."""
+        B, Lp, D = x.shape
+        x_up = mx.repeat(x[:, :, None, :], stride, axis=2)
+        result = x_up.reshape(B, Lp * stride, D)
+        if result.shape[1] < target_len:
+            pad = mx.zeros((B, target_len - result.shape[1], D))
+            result = mx.concatenate([result, pad], axis=1)
+        return result[:, :target_len, :]
+
+    def __call__(self, tokens):
+        B, L = tokens.shape
+        x = self.token_embedding(tokens) * math.sqrt(self.dim)
+
+        # Encoder
+        pos0 = mx.arange(L)[None, :]
+        h0 = self.enc0(x + self.pos_embed_0(pos0))
+
+        L1 = L // 2
+        h1 = self.pool(h0, 2)
+        pos1 = mx.arange(L1)[None, :]
+        h1 = self.enc1(h1 + self.pos_embed_1(pos1))
+
+        L2 = L // 4
+        h2 = self.pool(h1, 2)
+        pos2 = mx.arange(L2)[None, :]
+        h2 = self.enc2(h2 + self.pos_embed_2(pos2))
+
+        # Decoder
+        h2_up = self.unpool(h2, 2, L1)
+        d1 = self.dec1(h1 + h2_up)
+
+        d1_up = self.unpool(d1, 2, L)
+        d0 = self.dec0(h0 + d1_up)
+
+        return self.head(self.ln_f(d0))
+
+
+def train(args):
+    mx.random.seed(args.seed)
+    # Warmup loader to get vocab_size
+    loader = shk_loader_fn("train", batch_size=1, seq_len=64, seed=args.seed)
+    vocab_size = loader.vocab_size
+
+    model = HierarchicalMSALM(vocab_size=vocab_size, seq_len=args.seq_len,
+                              dim=args.dim, n_heads=args.n_heads,
+                              mlp_ratio=args.mlp_ratio, window=args.window)
+    params = sum(v.size for _, v in tree_flatten(model.parameters()))
+    print(f"hierarchical_msa seq_len={args.seq_len} batch_size={args.batch_size} "
+          f"dim={args.dim} heads={args.n_heads} mlp_ratio={args.mlp_ratio} "
+          f"window={args.window} vocab={vocab_size} params={params}")
+
+    opt = optim.AdamW(learning_rate=args.lr, weight_decay=args.weight_decay)
+    train_loader = shk_loader_fn("train", batch_size=args.batch_size,
+                                 seq_len=args.seq_len, seed=args.seed)
+
+    warmup = 200
+    total_steps = int(args.time_budget * 2000 / 300)
+
+    def lr_sched(s):
+        if s < warmup:
+            return args.lr * (s / warmup)
+        p = (s - warmup) / max(1, total_steps - warmup)
+        return args.lr * 0.1 + (args.lr - args.lr * 0.1) * 0.5 * (1 + math.cos(math.pi * min(1, p)))
+
+    start = time.time()
+    step = 0
+
+    while step == 0 or time.time() - start < args.time_budget:
+        tokens, _, epoch = next(train_loader)
+
+        def loss_fn(m):
+            logits = m(tokens)
+            return nn.losses.cross_entropy(logits[:, :-1], tokens[:, 1:], reduction="mean")
+
+        loss, grads = nn.value_and_grad(model, loss_fn)(model)
+        grads, _ = optim.clip_grad_norm(grads, 1.0)
+        opt.update(model, grads)
+        mx.eval(model.parameters(), opt.state, loss)
+        step += 1
+        opt.learning_rate = lr_sched(step)
+
+        if step % args.log_interval == 0:
+            print(f"step={step} epoch={epoch} train_loss={float(loss.item()):.4f} "
+                  f"elapsed={time.time() - start:.1f}s")
+
+    val_bpc = shk_evaluate(model, args.batch_size, args.seq_len, "val")["bpc"]
+    print(f"final: steps={step} elapsed={time.time() - start:.1f}s val_bpc={val_bpc:.3f}")
+
+
+def main():
+    p = argparse.ArgumentParser()
+    p.add_argument("--seq-len", type=int, default=512)
+    p.add_argument("--batch-size", type=int, default=16)
+    p.add_argument("--dim", type=int, default=64)
+    p.add_argument("--n-heads", type=int, default=4)
+    p.add_argument("--mlp-ratio", type=int, default=4)
+    p.add_argument("--window", type=int, default=128)
+    p.add_argument("--lr", type=float, default=3e-4)
+    p.add_argument("--time-budget", type=float, default=300.0)
+    p.add_argument("--log-interval", type=int, default=20)
+    p.add_argument("--seed", type=int, default=1337)
+    p.add_argument("--weight-decay", type=float, default=0.0)
+    args = p.parse_args()
+    train(args)
+
+
+if __name__ == "__main__":
+    main()
